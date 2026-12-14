@@ -1,0 +1,38 @@
+{
+  "name": "plataforma-auditoria-stride",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Plataforma de Auditoría Empresarial y Validación de Reglas STRIDE",
+  "main": "src/server.js",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "lint": "eslint .",
+    "auditar-dependencias": "npm audit --omit=dev",
+    "crear-usuario": "node scripts/crear-usuario.js"
+  },
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "bootstrap": "^5.3.9",
+    "dotenv": "^18.0.10",
+    "ejs": "^7.0.2",
+    "express": "^5.3.0",
+    "express-mysql-session": "^3.0.3",
+    "express-rate-limit": "^8.7.6",
+    "express-session": "^1.19.0",
+    "helmet": "^9.0.0",
+    "mysql2": "^3.26.6"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0"
+  },
+  "overrides": {
+    "mysql2": "$mysql2"
+  }
+}
