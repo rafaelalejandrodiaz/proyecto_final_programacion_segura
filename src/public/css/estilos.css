@@ -1,0 +1,8 @@
+body {
+  background-color: #f4f2ed;
+  min-height: 100vh;
+}
+
+.card {
+  border-color: #ddd8cc;
+}
