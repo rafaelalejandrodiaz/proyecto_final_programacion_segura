@@ -121,6 +121,11 @@ function ejecutar({ codigo, estado = null, entradas = [''], segundos = config.mo
       if ([125, 126, 127].includes(codigoSalida)) {
         return reject(new ErrorInfraestructura(`docker run terminó con ${codigoSalida}: ${erroresDocker.trim().slice(0, 300)}`));
       }
+      // Docker Desktop apagado o reiniciándose: el cliente sale con 1 sin que el contenedor exista.
+      // Es falla de la plataforma, no del analista.
+      if (partes.length === 0 && /Cannot connect to the Docker daemon|failed to connect to the docker API|error during connect|daemon is (not )?running/i.test(erroresDocker)) {
+        return reject(new ErrorInfraestructura(`Docker no responde: ${erroresDocker.trim().slice(0, 300)}`));
+      }
       // 137 = el kernel lo mató (memoria) u otro cierre anormal del contenedor
       if (codigoSalida !== 0) return resolve({ tipo: 'contenedor', codigoContenedor: codigoSalida, ms });
       let respuesta;
