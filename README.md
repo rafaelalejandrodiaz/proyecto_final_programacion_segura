@@ -58,7 +58,18 @@ docker compose exec app node scripts/crear-usuario.js --nombre "Raúl Auditor" -
 docker compose exec app node scripts/crear-usuario.js --nombre "Ana Analista" --correo ana@uv.mx --rol analista
 ```
 
-La carpeta `ejemplos/` tiene dos casos completos (inyección SQL y XSS) con soluciones que se aprueban y se rechazan, y un guion para la demo.
+## Casos de prueba STRIDE
+
+La carpeta `ejemplos/` tiene cuatro casos listos para cargar como Auditor Líder. Cada uno trae su script de inicialización, entradas de validación (`entradas.txt`), salida esperada (`salida_esperada.txt`), verificación de sanitización y verificación de estado final, además de soluciones de prueba que se aprueban y se rechazan:
+
+| Caso | STRIDE | Carpeta |
+| --- | --- | --- |
+| Inyección SQL en la búsqueda de usuarios | T · Manipulación | `ejemplos/caso1_inyeccion_sql` |
+| XSS almacenado en comentarios | I · Fuga de información | `ejemplos/caso2_xss_comentarios` |
+| Control de acceso a expedientes | E · Elevación de privilegios | `ejemplos/caso3_control_acceso` |
+| Tokens de sesión firmados | S · Suplantación | `ejemplos/caso4_tokens_firmados` |
+
+`ejemplos/README.md` explica cada caso, el veredicto esperado de cada solución y un guion para la demo.
 
 > El esquema de la base (`db/init/`) solo se carga la primera vez que se crea el volumen.
 
