@@ -1,0 +1,31 @@
+<%- include('../../partials/cabecera') %>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h1 class="h3 mb-0">Incidentes STRIDE</h1>
+    <p class="text-secondary mb-0">Casos que los analistas deben mitigar. Solo los publicados aparecen en su catálogo.</p>
+  </div>
+  <a class="btn btn-primary" href="/auditor/incidentes/nuevo">Nuevo incidente</a>
+</div>
+<% if (incidentes.length === 0) { %>
+  <div class="alert alert-info">Todavía no hay incidentes. Crea el primero con el botón <strong>Nuevo incidente</strong>.</div>
+<% } else { %>
+  <div class="card"><div class="table-responsive">
+    <table class="table table-hover mb-0 tabla-compacta">
+      <thead><tr><th>#</th><th>Título</th><th>STRIDE</th><th>Estado</th><th class="text-end">Envíos</th><th class="text-end">Aprobadas</th><th>Creado</th></tr></thead>
+      <tbody>
+      <% for (const i of incidentes) { %>
+        <tr>
+          <td><%= i.id %></td>
+          <td><a href="/auditor/incidentes/<%= i.id %>"><%= i.titulo %></a></td>
+          <td><span class="badge text-bg-dark badge-stride" title="<%= nombreStride[i.categoria_stride] %>"><%= i.categoria_stride %></span></td>
+          <td><% if (i.publicado) { %><span class="badge text-bg-success">Publicado</span><% } else { %><span class="badge text-bg-secondary">Borrador</span><% } %></td>
+          <td class="text-end"><%= i.envios %></td>
+          <td class="text-end"><%= i.aprobadas || 0 %></td>
+          <td class="small text-secondary"><%= fecha(i.creado_en) %></td>
+        </tr>
+      <% } %>
+      </tbody>
+    </table>
+  </div></div>
+<% } %>
+<%- include('../../partials/pie') %>

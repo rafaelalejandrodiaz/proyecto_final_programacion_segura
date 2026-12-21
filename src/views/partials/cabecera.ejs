@@ -8,11 +8,21 @@
   <link rel="stylesheet" href="/static/css/estilos.css">
 </head>
 <body>
-<nav class="navbar navbar-dark bg-dark">
+<nav class="navbar navbar-expand navbar-dark bg-dark">
   <div class="container">
-    <span class="navbar-brand">Auditoría STRIDE</span>
+    <a class="navbar-brand" href="/">Auditoría STRIDE</a>
     <% const u = typeof usuario !== 'undefined' ? usuario : null; %>
     <% if (u && typeof csrfToken !== 'undefined') { %>
+      <ul class="navbar-nav me-auto">
+        <% if (u.rol === 'auditor') { %>
+          <li class="nav-item"><a class="nav-link" href="/auditor/incidentes">Incidentes</a></li>
+          <li class="nav-item"><a class="nav-link" href="/auditor/consola">Consola</a></li>
+          <li class="nav-item"><a class="nav-link" href="/auditor/bitacora">Bitácora</a></li>
+        <% } else { %>
+          <li class="nav-item"><a class="nav-link" href="/analista/incidentes">Catálogo</a></li>
+          <li class="nav-item"><a class="nav-link" href="/analista/envios">Mis envíos</a></li>
+        <% } %>
+      </ul>
       <div class="d-flex align-items-center gap-3">
         <span class="text-light small"><%= u.nombre %> · <%= u.rol === 'auditor' ? 'Auditor Líder' : 'Analista' %></span>
         <form method="post" action="/logout" class="m-0">

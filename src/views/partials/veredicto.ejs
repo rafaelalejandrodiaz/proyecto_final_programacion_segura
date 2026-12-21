@@ -1,0 +1,9 @@
+<% if (e.veredicto === 'aprobada') { %>
+  <span class="badge text-bg-success">Auditoría Aprobada</span>
+<% } else if (e.veredicto === 'fallida') { %>
+  <span class="badge text-bg-danger">Auditoría Fallida</span>
+<% } else if (e.estado === 'ejecutando') { %>
+  <span class="badge text-bg-warning">Ejecutando…</span>
+<% } else { %>
+  <span class="badge text-bg-secondary">En cola</span>
+<% } %>

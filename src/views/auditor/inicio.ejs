@@ -1,12 +1,28 @@
 <%- include('../partials/cabecera') %>
 <h1 class="h3 mb-1">Hola, <%= usuario.nombre %></h1>
 <p class="text-secondary mb-4">Panel del Auditor Líder</p>
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body">
+    <div class="cifra"><%= publicados %> / <%= totalIncidentes %></div><div class="text-secondary small">Incidentes publicados</div>
+  </div></div></div>
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body">
+    <div class="cifra"><%= totales.intentos %></div><div class="text-secondary small">Envíos de analistas</div>
+  </div></div></div>
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body">
+    <div class="cifra text-success"><%= totales.aprobadas %></div><div class="text-secondary small">Auditorías aprobadas</div>
+  </div></div></div>
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body">
+    <div class="cifra text-danger"><%= totales.fallidas %></div><div class="text-secondary small">Auditorías fallidas · <%= totales.enCola %> en cola</div>
+  </div></div></div>
+</div>
 <div class="row g-3">
   <div class="col-md-6">
     <div class="card h-100">
       <div class="card-body">
         <h2 class="h5">Gestión de incidentes STRIDE</h2>
-        <p class="mb-0 text-secondary">Registrar y publicar casos con sus scripts de verificación. Próximamente (rama <code>feature/gestion-incidentes</code>).</p>
+        <p class="text-secondary">Registrar casos con su script de inicialización, entradas, salida esperada y scripts de verificación; publicarlos o retirarlos del catálogo.</p>
+        <a class="btn btn-primary btn-sm" href="/auditor/incidentes">Ver incidentes</a>
+        <a class="btn btn-outline-primary btn-sm" href="/auditor/incidentes/nuevo">Nuevo incidente</a>
       </div>
     </div>
   </div>
@@ -14,7 +30,9 @@
     <div class="card h-100">
       <div class="card-body">
         <h2 class="h5">Consola de supervisión</h2>
-        <p class="mb-0 text-secondary">Intentos, código fuente y reportes por analista. Próximamente (rama <code>feature/consola-supervision</code>).</p>
+        <p class="text-secondary">Intentos de cada analista, código fuente enviado, reportes de auditoría y bitácora de eventos.</p>
+        <a class="btn btn-primary btn-sm" href="/auditor/consola">Abrir consola</a>
+        <a class="btn btn-outline-primary btn-sm" href="/auditor/bitacora">Bitácora</a>
       </div>
     </div>
   </div>

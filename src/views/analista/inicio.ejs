@@ -1,12 +1,13 @@
 <%- include('../partials/cabecera') %>
 <h1 class="h3 mb-1">Hola, <%= usuario.nombre %></h1>
 <p class="text-secondary mb-4">Portal del analista</p>
-<div class="row g-3">
+<div class="row g-3 mb-4">
   <div class="col-md-6">
     <div class="card h-100">
       <div class="card-body">
         <h2 class="h5">Catálogo de incidentes</h2>
-        <p class="mb-0 text-secondary">Incidentes STRIDE publicados por el Auditor Líder. Próximamente (rama <code>feature/portal-analista</code>).</p>
+        <p class="text-secondary"><%= totalIncidentes %> incidente(s) STRIDE publicados por el Auditor Líder. Elige uno y sube tu script de mitigación en Python.</p>
+        <a class="btn btn-primary btn-sm" href="/analista/incidentes">Ver catálogo</a>
       </div>
     </div>
   </div>
@@ -14,9 +15,27 @@
     <div class="card h-100">
       <div class="card-body">
         <h2 class="h5">Mis envíos y resultados</h2>
-        <p class="mb-0 text-secondary">Estado de tus soluciones: Auditoría Aprobada o Fallida. Próximamente.</p>
+        <p class="text-secondary">Cada envío se audita en un contenedor aislado: Auditoría Aprobada o Auditoría Fallida, con su reporte.</p>
+        <a class="btn btn-primary btn-sm" href="/analista/envios">Ver mis envíos</a>
       </div>
     </div>
   </div>
 </div>
+<% if (recientes.length) { %>
+  <h2 class="h6 text-secondary">Envíos recientes</h2>
+  <div class="card"><div class="table-responsive">
+    <table class="table table-sm mb-0 tabla-compacta">
+      <tbody>
+      <% for (const e of recientes) { %>
+        <tr>
+          <td class="small text-secondary text-nowrap"><%= fecha(e.creado_en) %></td>
+          <td><%= e.incidente %></td>
+          <td><a href="/analista/envios/<%= e.uuid %>"><%= e.nombre_original %></a></td>
+          <td><%- include('../partials/veredicto', { e }) %></td>
+        </tr>
+      <% } %>
+      </tbody>
+    </table>
+  </div></div>
+<% } %>
 <%- include('../partials/pie') %>

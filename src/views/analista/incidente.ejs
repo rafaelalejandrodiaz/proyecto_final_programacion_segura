@@ -1,0 +1,55 @@
+<%- include('../partials/cabecera') %>
+<nav class="small mb-2"><a href="/analista/incidentes">Catálogo</a></nav>
+<h1 class="h3 mb-1"><span class="badge text-bg-dark badge-stride"><%= incidente.categoria_stride %></span> <%= incidente.titulo %></h1>
+<p class="text-secondary"><%= nombreStride[incidente.categoria_stride] %> · lenguaje: Python</p>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card h-100"><div class="card-body">
+      <h2 class="h6 text-secondary">Descripción del incidente</h2>
+      <p class="texto-largo"><%= incidente.descripcion %></p>
+      <h2 class="h6 text-secondary mt-3">Cómo se evalúa tu solución</h2>
+      <ol class="small text-secondary mb-0">
+        <li>Se prepara el escenario del caso en un contenedor aislado, sin red.</li>
+        <li>Tu script se ejecuta una vez por cada entrada de validación: la entrada llega por <code>stdin</code> y tu resultado debe salir por <code>stdout</code>.</li>
+        <li>Se verifica que la salida esté sanitizada y que el estado final sea el correcto.</li>
+        <li>Cualquier excepción no controlada, error o tiempo agotado (5 s por entrada) se califica como <strong>Auditoría Fallida</strong>.</li>
+      </ol>
+    </div></div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100"><div class="card-body">
+      <h2 class="h6 text-secondary">Enviar solución</h2>
+      <% if (error) { %><div class="alert alert-danger" role="alert"><%= error %></div><% } %>
+      <form method="post" action="/analista/incidentes/<%= incidente.id %>/envios" enctype="multipart/form-data">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="mb-3">
+          <label class="form-label" for="archivo">Script de mitigación (.py, máximo <%= maxKb %> KB)</label>
+          <input class="form-control" type="file" id="archivo" name="archivo" accept=".py" required>
+        </div>
+        <button type="submit" class="btn btn-primary">Enviar a auditoría</button>
+      </form>
+    </div></div>
+  </div>
+</div>
+
+<h2 class="h5 mt-4">Mis envíos para este incidente</h2>
+<% if (envios.length === 0) { %>
+  <p class="text-secondary">Aún no has enviado soluciones para este incidente.</p>
+<% } else { %>
+  <div class="card"><div class="table-responsive">
+    <table class="table table-sm mb-0 tabla-compacta">
+      <thead><tr><th>Fecha</th><th>Archivo</th><th>Resultado</th></tr></thead>
+      <tbody>
+      <% for (const e of envios) { %>
+        <tr>
+          <td class="small text-secondary text-nowrap"><%= fecha(e.creado_en) %></td>
+          <td><a href="/analista/envios/<%= e.uuid %>"><%= e.nombre_original %></a></td>
+          <td><%- include('../partials/veredicto', { e }) %></td>
+        </tr>
+      <% } %>
+      </tbody>
+    </table>
+  </div></div>
+<% } %>
+<%- include('../partials/pie') %>

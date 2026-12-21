@@ -1,0 +1,32 @@
+<%- include('../partials/cabecera') %>
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-0">Bitácora de eventos</h1>
+    <p class="text-secondary mb-0">Últimos 300 eventos. La aplicación solo puede insertar y leer esta tabla: nadie la edita ni la borra desde la plataforma.</p>
+  </div>
+  <form class="d-flex gap-2" method="get" action="/auditor/bitacora">
+    <select class="form-select form-select-sm" name="accion" aria-label="Filtrar por acción">
+      <option value="">Todas las acciones</option>
+      <% for (const a of acciones) { %><option value="<%= a %>" <%= accion === a ? 'selected' : '' %>><%= a %></option><% } %>
+    </select>
+    <button class="btn btn-primary btn-sm" type="submit">Filtrar</button>
+  </form>
+</div>
+<div class="card"><div class="table-responsive">
+  <table class="table table-sm table-hover mb-0 tabla-compacta">
+    <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Detalle</th><th>IP</th></tr></thead>
+    <tbody>
+    <% for (const ev of eventos) { %>
+      <tr>
+        <td class="small text-secondary text-nowrap"><%= fecha(ev.creado_en) %></td>
+        <td class="small"><%= ev.usuario || (ev.accion.startsWith('auditoria_') ? 'Motor de auditoría' : '—') %></td>
+        <td><span class="badge <%= /denegado|fallid|rechazad|no_autorizado/.test(ev.accion) ? 'text-bg-danger' : 'text-bg-light border' %>"><%= ev.accion %></span></td>
+        <td class="small"><%= ev.detalle || '' %></td>
+        <td class="small text-secondary"><%= ev.ip || '' %></td>
+      </tr>
+    <% } %>
+    <% if (eventos.length === 0) { %><tr><td colspan="5" class="text-secondary">Sin eventos.</td></tr><% } %>
+    </tbody>
+  </table>
+</div></div>
+<%- include('../partials/pie') %>

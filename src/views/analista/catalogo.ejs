@@ -1,0 +1,21 @@
+<%- include('../partials/cabecera') %>
+<h1 class="h3 mb-1">Catálogo de incidentes</h1>
+<p class="text-secondary mb-4">Incidentes STRIDE publicados. Tu solución es un script de Python que lee una entrada por stdin y escribe el resultado por stdout.</p>
+<% if (incidentes.length === 0) { %>
+  <div class="alert alert-info">Todavía no hay incidentes publicados.</div>
+<% } %>
+<div class="row g-3">
+  <% for (const i of incidentes) { %>
+    <div class="col-md-6">
+      <div class="card h-100">
+        <div class="card-body d-flex flex-column">
+          <div class="mb-2"><span class="badge text-bg-dark badge-stride"><%= i.categoria_stride %></span> <span class="small text-secondary"><%= nombreStride[i.categoria_stride] %></span></div>
+          <h2 class="h5"><%= i.titulo %></h2>
+          <p class="text-secondary texto-largo flex-grow-1"><%= i.descripcion.length > 220 ? `${i.descripcion.slice(0, 220)}…` : i.descripcion %></p>
+          <div><a class="btn btn-primary btn-sm" href="/analista/incidentes/<%= i.id %>">Ver y enviar solución</a></div>
+        </div>
+      </div>
+    </div>
+  <% } %>
+</div>
+<%- include('../partials/pie') %>

@@ -17,4 +17,33 @@ async function registrar({ usuarioId = null, accion, detalle = null, ip = null }
   }
 }
 
-module.exports = { registrar };
+// Solo lectura: la app nunca edita ni borra la bitácora
+async function listarRecientes({ accion = null, usuarioId = null } = {}, limite = 300) {
+  const condiciones = [];
+  const valores = [];
+  if (accion) {
+    condiciones.push('b.accion = ?');
+    valores.push(accion);
+  }
+  if (usuarioId) {
+    condiciones.push('b.usuario_id = ?');
+    valores.push(usuarioId);
+  }
+  const donde = condiciones.length ? `WHERE ${condiciones.join(' AND ')}` : '';
+  const [filas] = await pool.execute(
+    `SELECT b.id, b.accion, b.detalle, b.ip, b.creado_en, u.nombre AS usuario, u.rol
+       FROM bitacora b LEFT JOIN usuarios u ON u.id = b.usuario_id
+       ${donde}
+      ORDER BY b.id DESC
+      LIMIT ${Number(limite)}`,
+    valores,
+  );
+  return filas;
+}
+
+async function listarAcciones() {
+  const [filas] = await pool.query('SELECT DISTINCT accion FROM bitacora ORDER BY accion');
+  return filas.map((fila) => fila.accion);
+}
+
+module.exports = { registrar, listarRecientes, listarAcciones };

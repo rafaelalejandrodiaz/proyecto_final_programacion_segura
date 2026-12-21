@@ -47,4 +47,9 @@ async function crear({ nombre, correo, hashContrasena, rol }) {
   return resultado.insertId;
 }
 
-module.exports = { buscarPorCorreo, registrarIntentoFallido, limpiarIntentos, crear };
+async function listarPorRol(rol) {
+  const [filas] = await pool.execute('SELECT id, nombre, correo FROM usuarios WHERE rol = ? ORDER BY nombre', [rol]);
+  return filas;
+}
+
+module.exports = { buscarPorCorreo, registrarIntentoFallido, limpiarIntentos, crear, listarPorRol };

@@ -46,6 +46,14 @@ const config = Object.freeze({
     minutosBloqueo: entero('MINUTOS_BLOQUEO', 15),
   }),
   uploadDir: path.resolve(process.env.UPLOAD_DIR || './envios'),
+  // Motor de auditoría y Servidor de pruebas (4.0): contenedores efímeros
+  motor: Object.freeze({
+    dockerBin: process.env.DOCKER_BIN || 'docker',
+    imagenSandbox: process.env.SANDBOX_IMAGEN || 'python:3.13-slim',
+    segundosPorEjecucion: entero('SANDBOX_SEGUNDOS_EJECUCION', 5),
+    intervaloMs: entero('MOTOR_INTERVALO_MS', 2000),
+    concurrencia: Math.min(entero('MOTOR_CONCURRENCIA', 1), 4),
+  }),
 });
 
 module.exports = config;

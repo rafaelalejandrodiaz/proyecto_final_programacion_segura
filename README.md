@@ -2,103 +2,112 @@
 
 Proyecto final de Programación Segura · Universidad Veracruzana, FEI.
 
-Los analistas envían scripts de mitigación y la plataforma los prueba en un contenedor aislado, contra casos STRIDE que publica el Auditor Líder.
+Los analistas envían scripts de mitigación en Python y la plataforma los prueba en contenedores aislados contra casos STRIDE que publica el Auditor Líder. Publicada en **https://auditoria.uv-ciberseguridad.org** (Cloudflare Tunnel + Cloudflare Access).
 
-**Stack:** Node.js 22 y Express (MVC) · vistas EJS con Bootstrap · MySQL 8.4 · bcrypt · Docker Compose sobre Ubuntu Server.
+**Stack:** Node.js 22 y Express (MVC) · vistas EJS con Bootstrap · MySQL 8.4 · bcrypt · multer · Docker Compose.
 
-## Estado actual
+## Módulos
 
-| Módulo (proceso del DFD) | Estado | Rama |
-| --- | --- | --- |
-| Autenticación e identidad (1.1) | Listo: inicio y cierre de sesión, roles, bloqueo por intentos, bitácora | `feature/autenticacion` |
-| Gestión de incidentes STRIDE (1.3) | Pendiente; tabla `incidentes` ya creada | `feature/gestion-incidentes` |
-| Portal del analista (1.5 y 1.6.1) | Pendiente; tabla `envios` ya creada | `feature/portal-analista` |
-| Motor de auditoría (1.6.2 a 1.6.6) | Pendiente; tabla `resultados` ya creada | `feature/motor-auditoria` y `feature/sandbox-ejecucion` |
-| Consola de supervisión (1.9) | Pendiente | `feature/consola-supervision` |
+| Módulo (proceso del DFD) | Qué hace |
+| --- | --- |
+| Autenticación e identidad (1.1) | Inicio y cierre de sesión, roles, bloqueo por intentos, sesión con vencimiento, bitácora |
+| Gestión de incidentes STRIDE (1.3) | El Auditor crea casos con descripción, entradas de validación, salida esperada y tres scripts (inicialización, sanitización y estado final); los edita, publica o retira |
+| Portal del analista (1.5, 1.6.1) | Catálogo de casos publicados, subida de la solución `.py`, estado y reporte de sus propios envíos |
+| Motor de auditoría (1.6.2 a 1.6.6) | Cola en MySQL, verificación SHA-256, ejecución en contenedores efímeros con tiempo límite, veredicto **Auditoría Aprobada** o **Auditoría Fallida** |
+| Consola de supervisión (1.9) | Resumen por analista, envíos con filtros por analista, incidente y veredicto, código fuente enviado, reporte completo, CSV y bitácora |
 
-Los scripts de los analistas serán en **Python** por defecto (columna `incidentes.lenguaje`); se puede agregar Bash después.
+## Cómo evalúa el motor
 
-## Arrancar en Ubuntu Server
+Cada envío pasa por cinco pasos, y **cualquier error, excepción no controlada o tiempo vencido es Auditoría Fallida** (regla del proyecto):
 
-Requisitos: Docker Engine y el plugin de Docker Compose.
+1. **Integridad:** el SHA-256 del envío y de los scripts del caso debe coincidir con el guardado al subirlos.
+2. **Inicialización:** el script del Auditor prepara el escenario en `/tmp/trabajo`.
+3. **Solución:** el script del analista corre una vez por entrada (stdin → stdout, 5 s por entrada). Su salida se compara con la esperada.
+4. **Sanitización:** el script del Auditor recibe por stdin `{"entradas", "salidas", "codigo_solucion"}` y sale con 0 si pasa.
+5. **Estado final:** el script del Auditor revisa los archivos que dejó la solución y sale con 0 si son correctos.
+
+Cada paso corre en **su propio contenedor efímero** (`--rm`), con:
+- sin red: `--network none`;
+- sin root: usuario 65534;
+- sin capabilities: `--cap-drop ALL` y `no-new-privileges`;
+- disco de solo lectura, con `/tmp` en memoria de 32 MB;
+- límites de 128 MB de memoria, medio CPU, 64 procesos y 64 archivos abiertos.
+
+El código viaja por stdin: no se monta ningún volumen ni se pasa ninguna variable de entorno de la aplicación. Los scripts del Auditor nunca comparten contenedor con el código del analista.
+
+El motor es un servicio aparte. Es el **único** con acceso a Docker y llama al cliente de Docker con una lista de argumentos, nunca con una línea de shell. La app web no tiene Docker.
+
+## Arrancar
+
+Requisitos: Docker Desktop (Windows) o Docker Engine con el plugin de Compose (Linux).
 
 ```bash
-git clone <url-del-repo> plataforma-auditoria-stride
-cd plataforma-auditoria-stride
-
-cp .env.example .env
-nano .env        # cambia TODAS las contraseñas y el SESSION_SECRET
-
+cp .env.example .env      # cambia TODAS las contraseñas y el SESSION_SECRET
+docker pull python:3.13-slim          # imagen del sandbox (el motor no la descarga solo)
 docker compose up -d --build
-docker compose ps     # db debe verse "healthy" y app "running"
+docker compose ps                     # db "healthy", app y motor "running"
+docker compose logs motor --tail=20   # debe decir "imagen python:3.13-slim: lista"
 ```
 
-Crear los primeros usuarios (la contraseña se pide sin mostrarse; mínimo 12 caracteres):
+En Windows, con el túnel de Cloudflare: `powershell -ExecutionPolicy Bypass -File scripts\publicar.ps1` hace todo lo anterior y levanta el conector.
+
+Crear usuarios (la contraseña se pide sin mostrarse; mínimo 12 caracteres):
 
 ```bash
 docker compose exec app node scripts/crear-usuario.js --nombre "Raúl Auditor" --correo raul@uv.mx --rol auditor
 docker compose exec app node scripts/crear-usuario.js --nombre "Ana Analista" --correo ana@uv.mx --rol analista
 ```
 
-Abrir `http://<IP-del-servidor>:3000`.
+La carpeta `ejemplos/` tiene dos casos completos (inyección SQL y XSS) con soluciones que se aprueban y se rechazan, y un guion para la demo.
 
-Comandos útiles:
-
-```bash
-docker compose logs -f app      # ver el log de la aplicación
-docker compose down             # detener (los datos se conservan)
-docker compose down -v          # detener y BORRAR la base de datos y los envíos
-```
-
-> El esquema de la base (`db/init/`) solo se carga la primera vez que se crea el volumen. Si cambian el esquema, hay que recrearlo con `docker compose down -v` o aplicar el cambio a mano.
+> El esquema de la base (`db/init/`) solo se carga la primera vez que se crea el volumen.
 
 ## Estructura
 
 ```
-├── docker-compose.yml       # servicios db (MySQL) y app; el motor se agrega después
-├── Dockerfile               # imagen de la app, corre como usuario sin privilegios
-├── .env.example             # plantilla de configuración (.env nunca se sube)
-├── db/init/
-│   ├── 01-esquema.sql       # tablas: usuarios, incidentes, envios, resultados, bitacora, sesiones
-│   └── 02-usuario-app.sh    # usuario de BD de la app con permisos mínimos
-├── scripts/crear-usuario.js # alta de usuarios con hash bcrypt
+├── docker-compose.yml       # db (MySQL), app (web), motor (auditorías) y tunel (Cloudflare, perfil "publicar")
+├── Dockerfile               # imágenes "app" (sin Docker, usuario node) y "motor" (con cliente de Docker)
+├── db/init/                 # esquema y usuario de BD con permisos mínimos
+├── ejemplos/                # casos de demo
+├── scripts/                 # crear-usuario.js y publicar.ps1
 └── src/
-    ├── app.js               # Express: cabeceras, sesión, CSRF, rutas, errores
-    ├── server.js            # arranque y cierre ordenado
-    ├── config/              # variables de entorno, pool de MySQL, sesión
-    ├── middleware/          # auth (roles), csrf, errores
-    ├── models/              # consultas preparadas a MySQL (M)
-    ├── controllers/         # lógica de cada pantalla (C)
-    ├── routes/              # rutas por rol
+    ├── app.js, server.js
+    ├── config/              # entorno, MySQL con TLS, sesiones
+    ├── lib/                 # archivos (UUID + SHA-256), validación, reportes
+    ├── middleware/          # auth (roles), csrf, subidas (multer), errores
+    ├── models/              # consultas preparadas (M)
+    ├── controllers/         # incidentes, analista, consola, auth (C)
+    ├── routes/              # rutas por rol y rutas con archivos
     ├── views/               # plantillas EJS (V)
-    └── public/css/          # estilos propios
+    └── motor/               # index (cola), evaluador, sandbox (docker run) y arnes.py
 ```
 
-## Controles de seguridad ya implementados
+## Controles de seguridad
 
 | Control | Dónde | Requisito / STRIDE |
 | --- | --- | --- |
-| Contraseñas con hash bcrypt (costo 12) | `scripts/crear-usuario.js`, `authController.js` | RS-05 · S |
-| Bloqueo de la cuenta tras 5 intentos fallidos (15 min) | `usuarioModel.js` | RS-05 · S, D |
-| Límite de 20 intentos de inicio de sesión por IP cada 15 min | `authRoutes.js` | RS-05 · S, D |
-| Mismo mensaje y mismo tiempo de respuesta si el correo no existe | `authController.js` | I |
-| Sesión regenerada al iniciar sesión; cookie `sid` HttpOnly, SameSite=Strict, Secure con HTTPS; vence por inactividad | `config/sesion.js` | RS-06 · S |
-| Token CSRF en todos los formularios | `middleware/csrf.js` | RS-06 · T |
-| Rol verificado en el servidor en cada ruta | `middleware/auth.js` | RS-07 · E |
-| Consultas preparadas (`?`), sin concatenar texto del usuario | `models/` | T |
-| Salida escapada en EJS (`<%= %>`) y CSP sin scripts en línea ni CDNs (Helmet) | `views/`, `app.js` | I, T |
-| Errores genéricos al usuario; detalle solo en el log | `middleware/errores.js` | I |
-| Bitácora de inicios de sesión, fallos, accesos denegados y cierres | `bitacoraModel.js` | RS-10 · R |
-| Usuario de BD sin DROP/ALTER; en la bitácora solo INSERT y SELECT | `db/init/02-usuario-app.sh` | RS-10 · R, T, E |
-| MySQL sin puerto expuesto; contenedor de la app de solo lectura, sin capabilities y sin root | `docker-compose.yml`, `Dockerfile` | E |
-| Dependencias sin vulnerabilidades conocidas (`npm audit`) y ESLint con reglas contra `eval` | `package.json`, `eslint.config.js` | T, E |
+| Contraseñas con bcrypt; bloqueo tras 5 intentos; 20 intentos por IP cada 15 min; mismo mensaje y tiempo si el correo no existe | `authController.js`, `usuarioModel.js`, `authRoutes.js` | RS-05 · S, D, I |
+| Sesión regenerada al entrar; cookie `sid` HttpOnly, SameSite=Strict y Secure; vence por inactividad | `config/sesion.js` | RS-06 · S |
+| Token CSRF en todos los formularios, también en los de archivos (después de multer) | `middleware/csrf.js`, `routes/subidasRoutes.js` | RS-06 · T |
+| Rol verificado en el servidor en cada ruta; cada consulta del analista filtra por su usuario; 404 sin revelar envíos ajenos (IDOR) y registro en bitácora | `middleware/auth.js`, `analistaController.js` | RS-07 · E, I |
+| Solo `.py` hasta 64 KB, contenido UTF-8 verificado (rechaza ELF, EXE, ZIP y PDF renombrados), nombre UUID fuera de la carpeta pública, modo 0644 | `lib/archivos.js`, `middleware/subidas.js` | RS-08 · T, E |
+| SHA-256 al guardar y verificación antes de ejecutar, también para los scripts del caso | `lib/archivos.js`, `motor/evaluador.js` | RS-09 · T |
+| Contenedor efímero sin red, sin root, sin capabilities, de solo lectura y con límites; código por stdin | `motor/sandbox.js` | RS-01, RS-03, RS-04 · E, D, I |
+| Error, excepción o tiempo vencido = Auditoría Fallida; una falla de Docker devuelve el envío a la cola | `motor/evaluador.js`, `motor/index.js` | RS-02 · D |
+| El analista no ve entradas de validación, salida esperada ni salida de los scripts del Auditor | `models/incidenteModel.js`, `lib/reportes.js` | I |
+| Límite de envíos por usuario (10 cada 10 min) y máximo 3 en cola por analista | `routes/subidasRoutes.js`, `analistaController.js` | D |
+| Bitácora de sesiones, accesos denegados, cambios de casos, envíos, veredictos y consultas de código; la app solo puede insertar y leer | `bitacoraModel.js`, `02-usuario-app.sh` | RS-10 · R |
+| CSV sin inyección de fórmulas | `lib/reportes.js` | T |
+| Consultas preparadas; EJS escapa la salida; CSP sin scripts ni estilos en línea; errores genéricos | `models/`, `views/`, `app.js`, `errores.js` | T, I |
+| MySQL sin puerto expuesto y con TLS; app y motor de solo lectura y sin capabilities; app solo en `127.0.0.1` | `docker-compose.yml`, `config/db.js` | E, I |
+| Publicación sin abrir puertos (Cloudflare Tunnel) y acceso solo para correos autorizados (Cloudflare Access) | `docker-compose.yml` (servicio `tunel`) | S, D |
 
-## Cómo seguir
-
-- **Subida de archivos:** las rutas con `multipart/form-data` (multer) se montan en `app.js` **antes** de `verificarCsrf` y llaman a `verificarCsrf` justo después de multer. Si se olvida, la petición se rechaza (falla segura).
-- **Archivos de envíos:** se guardan en `UPLOAD_DIR` (`/srv/envios` en Docker), fuera de `src/public`, con nombre UUID y hash SHA-256.
-- **Motor y sandbox:** nunca montar `/var/run/docker.sock` en el contenedor de la app web. El motor que lance contenedores debe ser un servicio aparte, con acceso limitado a la API de Docker.
-- **HTTPS:** poner Nginx o Caddy delante de la app y cambiar en `.env` `HTTPS=true` y `TRUST_PROXY=true`.
+**Riesgo residual documentado:** el motor monta el socket de Docker, que equivale a privilegios altos en el equipo. Se mitiga así:
+- el motor no expone puertos;
+- solo lo usa con argumentos fijos;
+- nunca ejecuta código del analista dentro de su propio contenedor;
+- corre de solo lectura y sin capabilities;
+- la app web no tiene ese acceso.
 
 ```bash
 npm run lint                   # ESLint
