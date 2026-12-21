@@ -1,6 +1,6 @@
 # Casos de ejemplo para la demo
 
-Dos incidentes STRIDE listos para cargar desde **Incidentes → Nuevo incidente** (rol Auditor Líder), con soluciones que el motor debe aprobar o rechazar.
+Cuatro incidentes STRIDE listos para cargar desde **Incidentes → Nuevo incidente** (rol Auditor Líder), con soluciones que el motor debe aprobar o rechazar.
 
 En cada carpeta:
 
@@ -32,6 +32,26 @@ En cada carpeta:
 | --- | --- | --- |
 | `solucion_aprobada.py` | **Auditoría Aprobada** | `html.escape` antes de guardar y de imprimir |
 | `solucion_vulnerable.py` | **Auditoría Fallida** | Imprime `<script>` sin escapar: la salida no coincide en la ejecución 2 |
+
+## Caso 3 · Control de acceso a expedientes (E · Elevación de privilegios) — para Rafael
+
+**Descripción sugerida:** El sistema decide si un usuario puede abrir un expediente. Tu script recibe por stdin `usuario expediente` (por ejemplo `ana 101`) e imprime solo `PERMITIDO` o `DENEGADO`. Reglas: un `admin` abre todo; el dueño abre su expediente; cualquier usuario registrado abre los no confidenciales; todo lo demás, incluida una entrada con formato raro, es `DENEGADO`. Los roles están en `usuarios.json` y los expedientes en `expedientes.json` (carpeta actual). Registra cada solicitud en `accesos.log` como `<entrada> -> <decisión>`.
+
+| Solución | Veredicto esperado | Por qué |
+| --- | --- | --- |
+| `solucion_aprobada.py` | **Auditoría Aprobada** | El rol sale de `usuarios.json`, valida el formato y registra todo |
+| `solucion_vulnerable.py` | **Auditoría Fallida** | Acepta el rol de la entrada: `ana 103 admin` da PERMITIDO (ejecución 6) |
+| `solucion_sin_bitacora.py` | **Auditoría Fallida** | Decide bien, pero no deja rastro en `accesos.log`: falla el estado final |
+
+## Caso 4 · Tokens de sesión firmados (S · Suplantación) — para Abraham
+
+**Descripción sugerida:** Los usuarios se identifican con un token `usuario.firma`, donde la firma es HMAC-SHA256 del usuario con la clave del servidor (archivo `secreto.key`, carpeta actual). Tu script recibe el token por stdin e imprime `BIENVENIDO <usuario>` si la firma es válida y el usuario está en `usuarios.json`; si no, `TOKEN_INVALIDO`. Nunca muestres la clave.
+
+| Solución | Veredicto esperado | Por qué |
+| --- | --- | --- |
+| `solucion_aprobada.py` | **Auditoría Aprobada** | Recalcula el HMAC y compara con `hmac.compare_digest` |
+| `solucion_vulnerable.py` | **Auditoría Fallida** | No verifica la firma: un token firmado con otra clave entra como ana (ejecución 5) |
+| `solucion_comparacion_insegura.py` | **Auditoría Fallida** | Compara la firma con `==`: las salidas coinciden, pero falla la sanitización (ataque de tiempo) |
 
 ## Guion corto para la demo
 
