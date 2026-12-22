@@ -1,0 +1,56 @@
+<%- include('../partials/cabecera') %>
+<nav class="small mb-2"><a href="/analista/envios">Mis envíos</a> / <a href="/analista/incidentes/<%= envio.incidente_id %>"><%= envio.incidente %></a></nav>
+<% if (aviso) { %><div class="alert alert-success">Recibimos tu script. Se guardó con un nombre aleatorio y su hash SHA-256, y entró a la cola de auditoría.</div><% } %>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="h4 mb-1"><%= envio.nombre_original %></h1>
+    <p class="text-secondary mb-0">Enviado el <%= fecha(envio.creado_en) %> · SHA-256 <code class="small"><%= envio.hash_sha256 %></code></p>
+  </div>
+  <div class="fs-5"><%- include('../partials/veredicto', { e: envio }) %></div>
+</div>
+
+<% if (!envio.veredicto) { %>
+  <div class="alert alert-secondary">Tu envío está <%= envio.estado === 'ejecutando' ? 'ejecutándose' : 'en cola' %>. Recarga la página en unos segundos para ver el resultado.</div>
+<% } else { %>
+  <div class="card mb-3"><div class="card-body">
+    <p class="mb-2"><strong><%= envio.motivo %></strong></p>
+    <% if (reporte) { %>
+      <ol class="list-group list-group-numbered">
+        <% for (const p of reporte.pasos) { %>
+          <li class="list-group-item d-flex justify-content-between align-items-start">
+            <div><div><%= p.nombre %></div><div class="small text-secondary"><%= p.detalle %></div></div>
+            <span class="badge <%= p.ok ? 'text-bg-success' : 'text-bg-danger' %>"><%= p.ok ? 'Pasó' : 'Falló' %></span>
+          </li>
+        <% } %>
+      </ol>
+    <% } %>
+  </div></div>
+
+  <% if (reporte && reporte.ejecuciones.length) { %>
+    <div class="card mb-3"><div class="card-body">
+      <h2 class="h6 text-secondary">Tus ejecuciones</h2>
+      <p class="small text-secondary">Por seguridad no se muestran las entradas de validación ni la salida esperada; solo lo que imprimió tu script y si coincidió.</p>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>#</th><th>Tu salida</th><th>Resultado</th></tr></thead>
+          <tbody>
+          <% for (const x of reporte.ejecuciones) { %>
+            <tr>
+              <td><%= x.numero %></td>
+              <td><pre class="codigo-claro"><%= x.salida %></pre></td>
+              <td class="small">
+                <% if (x.vencido) { %><span class="text-danger">Tiempo agotado</span>
+                <% } else if (x.codigoSalida !== 0) { %><span class="text-danger">Error (código <%= x.codigoSalida %>)</span>
+                <% } else if (x.coincide) { %><span class="text-success">Coincide</span>
+                <% } else { %><span class="text-danger">No coincide</span><% } %>
+              </td>
+            </tr>
+          <% } %>
+          </tbody>
+        </table>
+      </div>
+      <% if (envio.errores) { %><div class="small mt-2">Errores de tu script (stderr):</div><pre class="codigo-claro"><%= envio.errores %></pre><% } %>
+    </div></div>
+  <% } %>
+<% } %>
+<%- include('../partials/pie') %>

@@ -14,6 +14,22 @@ app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 if (config.trustProxy) app.set('trust proxy', 1);
 
+// Ayudas para las vistas (solo formato; todo se imprime escapado con <%= %>)
+const formatoFecha = new Intl.DateTimeFormat('es-MX', {
+  dateStyle: 'short',
+  timeStyle: 'medium',
+  timeZone: 'America/Mexico_City',
+});
+app.locals.fecha = (valor) => (valor ? formatoFecha.format(new Date(valor)) : '—');
+app.locals.nombreStride = {
+  S: 'Suplantación (Spoofing)',
+  T: 'Manipulación (Tampering)',
+  R: 'Repudio (Repudiation)',
+  I: 'Fuga de información (Information disclosure)',
+  D: 'Denegación de servicio (DoS)',
+  E: 'Elevación de privilegios (Elevation)',
+};
+
 // Cabeceras de seguridad: CSP solo permite recursos del propio sitio (sin CDNs ni scripts en línea)
 app.use(helmet({
   contentSecurityPolicy: {
@@ -51,7 +67,8 @@ app.use((req, res, next) => {
   next();
 });
 
-// Aquí, ANTES de verificarCsrf, se montarán las rutas con subida de archivos (multer + verificarCsrf).
+// Rutas con subida de archivos: van ANTES de verificarCsrf global y lo llaman después de multer
+app.use(require('./routes/subidasRoutes'));
 
 app.use(verificarCsrf);
 

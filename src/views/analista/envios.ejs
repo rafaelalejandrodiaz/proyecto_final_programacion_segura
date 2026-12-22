@@ -1,0 +1,24 @@
+<%- include('../partials/cabecera') %>
+<h1 class="h3 mb-1">Mis envíos</h1>
+<p class="text-secondary mb-4">Solo ves tus propios envíos. Los que están en cola se auditan en orden de llegada.</p>
+<% if (envios.length === 0) { %>
+  <div class="alert alert-info">Todavía no has enviado soluciones. Empieza desde el <a href="/analista/incidentes">catálogo</a>.</div>
+<% } else { %>
+  <div class="card"><div class="table-responsive">
+    <table class="table table-hover mb-0 tabla-compacta">
+      <thead><tr><th>Fecha</th><th>Incidente</th><th>Archivo</th><th>Resultado</th><th>Motivo</th></tr></thead>
+      <tbody>
+      <% for (const e of envios) { %>
+        <tr>
+          <td class="small text-secondary text-nowrap"><%= fecha(e.creado_en) %></td>
+          <td><span class="badge text-bg-dark badge-stride"><%= e.categoria_stride %></span> <%= e.incidente %></td>
+          <td><a href="/analista/envios/<%= e.uuid %>"><%= e.nombre_original %></a></td>
+          <td><%- include('../partials/veredicto', { e }) %></td>
+          <td class="small"><%= e.motivo || '' %></td>
+        </tr>
+      <% } %>
+      </tbody>
+    </table>
+  </div></div>
+<% } %>
+<%- include('../partials/pie') %>

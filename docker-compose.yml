@@ -20,9 +20,11 @@ services:
     networks: [interna]
 
   app:
+    # Si en algún servidor `npm ci` no logra descargar paquetes (red bridge sin salida),
+    # agregar  network: host  dentro de build.
     build:
       context: .
-      network: host
+      target: app
     restart: unless-stopped
     env_file: .env
     environment:
@@ -32,8 +34,10 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    # Solo en localhost: Docker se salta el firewall del sistema, así que no se abre a la red.
+    # El acceso público entra únicamente por el túnel de Cloudflare.
     ports:
-      - "${APP_PORT:-3000}:3000"
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
     volumes:
       - envios:/srv/envios
     # Endurecimiento del contenedor de la aplicación
@@ -46,7 +50,52 @@ services:
       - ALL
     networks: [interna]
 
-  # El motor de auditoría se agrega en la rama feature/motor-auditoria.
+  # Conector de Cloudflare Tunnel: publica la app en https://auditoria.uv-ciberseguridad.org
+  # sin abrir puertos de entrada. Solo arranca con:  docker compose --profile publicar up -d
+  tunel:
+    image: cloudflare/cloudflared:latest
+    profiles: [publicar]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on:
+      - app
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks: [interna]
+
+  # Motor de auditoría (procesos 1.6.3 a 1.6.6): toma los envíos de la cola y los ejecuta en
+  # contenedores efímeros sin red ni privilegios (Servidor de pruebas 4.0).
+  # Es el ÚNICO servicio con acceso a Docker; la app web nunca lo tiene. No expone puertos.
+  motor:
+    build:
+      context: .
+      target: motor
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      UPLOAD_DIR: /srv/envios
+      DOCKER_CONFIG: /tmp/.docker
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      # Los envíos solo se leen; el motor verifica su SHA-256 antes de ejecutarlos
+      - envios:/srv/envios:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks: [interna]
 
 volumes:
   db-data:

@@ -1,0 +1,4 @@
+Hola equipo
+<script>alert('xss')</script>
+<img src=x onerror="robar()">
+Tom & Jerry

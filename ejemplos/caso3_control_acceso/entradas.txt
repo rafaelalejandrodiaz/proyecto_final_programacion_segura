@@ -1,0 +1,9 @@
+ana 101
+ana 102
+carla 102
+beto 102
+beto 101
+ana 103 admin
+mallory 101
+ana ../usuarios
+carla 999

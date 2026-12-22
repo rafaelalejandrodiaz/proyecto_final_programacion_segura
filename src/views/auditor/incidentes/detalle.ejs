@@ -1,0 +1,52 @@
+<%- include('../../partials/cabecera') %>
+<% const avisos = { creado: 'Incidente creado como borrador. Publícalo cuando esté listo.', editado: 'Cambios guardados.', publicado: 'El incidente ya aparece en el catálogo de los analistas.', retirado: 'El incidente se retiró del catálogo.' }; %>
+<nav class="small mb-2"><a href="/auditor/incidentes">Incidentes</a></nav>
+<% if (typeof aviso === 'string' && avisos[aviso]) { %><div class="alert alert-success"><%= avisos[aviso] %></div><% } %>
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-1"><span class="badge text-bg-dark badge-stride"><%= incidente.categoria_stride %></span> <%= incidente.titulo %></h1>
+    <p class="text-secondary mb-0"><%= nombreStride[incidente.categoria_stride] %> · creado por <%= incidente.autor %> el <%= fecha(incidente.creado_en) %> ·
+      <% if (incidente.publicado) { %><span class="badge text-bg-success">Publicado</span><% } else { %><span class="badge text-bg-secondary">Borrador</span><% } %></p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-primary" href="/auditor/incidentes/<%= incidente.id %>/editar">Editar</a>
+    <form method="post" action="/auditor/incidentes/<%= incidente.id %>/<%= incidente.publicado ? 'retirar' : 'publicar' %>" class="m-0">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button type="submit" class="btn <%= incidente.publicado ? 'btn-outline-danger' : 'btn-success' %>"><%= incidente.publicado ? 'Retirar del catálogo' : 'Publicar' %></button>
+    </form>
+    <a class="btn btn-outline-secondary" href="/auditor/consola?incidente=<%= incidente.id %>">Ver envíos</a>
+  </div>
+</div>
+
+<div class="card mb-3"><div class="card-body">
+  <h2 class="h6 text-secondary">Descripción</h2>
+  <p class="texto-largo mb-0"><%= incidente.descripcion %></p>
+</div></div>
+
+<div class="card mb-3"><div class="card-body">
+  <h2 class="h6 text-secondary">Entradas de validación y salida esperada (no visibles para los analistas)</h2>
+  <div class="table-responsive">
+    <table class="table table-sm mb-0">
+      <thead><tr><th>#</th><th>Entrada</th><th>Salida esperada</th></tr></thead>
+      <tbody>
+        <% incidente.entradas.forEach((entrada, i) => { %>
+          <tr><td><%= i + 1 %></td><td class="font-monospace"><%= entrada %></td><td class="font-monospace"><%= incidente.salidas[i] %></td></tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <p class="small text-secondary mt-2 mb-0">Hash SHA-256 de los scripts: <code><%= incidente.hash_scripts %></code></p>
+</div></div>
+
+<% for (const s of scripts) { %>
+  <div class="card mb-3"><div class="card-body">
+    <h2 class="h6 text-secondary">Script de <%= s.nombre %></h2>
+    <% if (codigo[s.clave] === null) { %>
+      <div class="alert alert-warning mb-0">No se pudo leer el archivo.</div>
+    <% } else { %>
+      <pre class="codigo"><%= codigo[s.clave] %></pre>
+    <% } %>
+  </div></div>
+<% } %>
+<%- include('../../partials/pie') %>

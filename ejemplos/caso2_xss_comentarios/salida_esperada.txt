@@ -1,0 +1,4 @@
+Hola equipo
+&lt;script&gt;alert(&#x27;xss&#x27;)&lt;/script&gt;
+&lt;img src=x onerror=&quot;robar()&quot;&gt;
+Tom &amp; Jerry

@@ -1,0 +1,79 @@
+<%- include('../../partials/cabecera') %>
+<% const editando = Boolean(incidente); %>
+<nav class="small mb-2"><a href="/auditor/incidentes">Incidentes</a><% if (editando) { %> / <a href="/auditor/incidentes/<%= incidente.id %>"><%= incidente.titulo %></a><% } %></nav>
+<h1 class="h3 mb-3"><%= editando ? 'Editar incidente' : 'Nuevo incidente STRIDE' %></h1>
+
+<% if (errores.length) { %>
+  <div class="alert alert-danger" role="alert">
+    <strong>Revisa el formulario:</strong>
+    <ul class="mb-0"><% for (const e of errores) { %><li><%= e %></li><% } %></ul>
+  </div>
+<% } %>
+
+<form method="post" action="<%= editando ? `/auditor/incidentes/${incidente.id}` : '/auditor/incidentes' %>" enctype="multipart/form-data" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div class="card mb-3"><div class="card-body">
+    <h2 class="h5">Descripción del caso</h2>
+    <div class="row g-3">
+      <div class="col-md-8">
+        <label class="form-label" for="titulo">Título</label>
+        <input class="form-control" id="titulo" name="titulo" maxlength="150" required value="<%= formulario.titulo %>">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="categoria_stride">Amenaza STRIDE</label>
+        <select class="form-select" id="categoria_stride" name="categoria_stride" required>
+          <option value="">Elige…</option>
+          <% for (const c of categorias) { %>
+            <option value="<%= c %>" <%= formulario.categoria_stride === c ? 'selected' : '' %>><%= c %> · <%= nombreStride[c] %></option>
+          <% } %>
+        </select>
+      </div>
+      <div class="col-12">
+        <label class="form-label" for="descripcion">Descripción (la ven los analistas)</label>
+        <textarea class="form-control" id="descripcion" name="descripcion" rows="6" maxlength="5000" required><%= formulario.descripcion %></textarea>
+        <div class="form-text">Explica el escenario vulnerable y qué debe hacer la solución: lee una entrada por stdin y escribe el resultado por stdout. Los archivos de trabajo están en la carpeta actual.</div>
+      </div>
+    </div>
+  </div></div>
+
+  <div class="card mb-3"><div class="card-body">
+    <h2 class="h5">Entradas de validación y salida esperada</h2>
+    <p class="text-secondary small">Una por línea y en el mismo orden. Cada entrada se pasa por separado a la solución del analista; la línea correspondiente es la salida que debe imprimir. Los analistas no ven estas listas.</p>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label" for="entradas">Entradas de validación</label>
+        <textarea class="form-control font-monospace" id="entradas" name="entradas" rows="8" required><%= formulario.entradas %></textarea>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="salidas">Salida esperada</label>
+        <textarea class="form-control font-monospace" id="salidas" name="salidas" rows="8" required><%= formulario.salidas %></textarea>
+      </div>
+    </div>
+  </div></div>
+
+  <div class="card mb-3"><div class="card-body">
+    <h2 class="h5">Scripts del caso (Python, máximo 64 KB cada uno)</h2>
+    <% if (editando) { %><p class="text-secondary small">Deja un campo vacío para conservar el script actual.</p><% } %>
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label" for="script_inicializacion">Script de inicialización</label>
+        <input class="form-control" type="file" id="script_inicializacion" name="script_inicializacion" accept=".py" <%= editando ? '' : 'required' %>>
+        <div class="form-text">Prepara el escenario en la carpeta de trabajo (por ejemplo, una base SQLite).</div>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="script_sanitizacion">Verificación de sanitización</label>
+        <input class="form-control" type="file" id="script_sanitizacion" name="script_sanitizacion" accept=".py" <%= editando ? '' : 'required' %>>
+        <div class="form-text">Recibe por stdin un JSON con <code>entradas</code>, <code>salidas</code> y <code>codigo_solucion</code>. Sale con 0 si pasa.</div>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="script_estado_final">Verificación de estado final</label>
+        <input class="form-control" type="file" id="script_estado_final" name="script_estado_final" accept=".py" <%= editando ? '' : 'required' %>>
+        <div class="form-text">Revisa la carpeta de trabajo después de la solución. Sale con 0 si el estado es correcto.</div>
+      </div>
+    </div>
+  </div></div>
+
+  <button type="submit" class="btn btn-primary"><%= editando ? 'Guardar cambios' : 'Crear incidente (queda como borrador)' %></button>
+  <a class="btn btn-link" href="<%= editando ? `/auditor/incidentes/${incidente.id}` : '/auditor/incidentes' %>">Cancelar</a>
+</form>
+<%- include('../../partials/pie') %>
